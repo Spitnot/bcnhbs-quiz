@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>BCNHBS Summer Camp - Pub Quiz (Presentador)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#132018;
+    --bg-panel:#1c2b21;
+    --bg-card:#22342a;
+    --accent:#e8a33d;
+    --accent-dark:#b97c22;
+    --cream:#f3ead8;
+    --muted:#9fb3a5;
+    --correct:#6fae66;
+    --wrong:#d9634f;
+    --border:rgba(243,234,216,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .eyebrow{
+    font-family:'Kalam',cursive;
+    color:var(--accent);
+    font-size:22px;
+    letter-spacing:1px;
+    margin:0 0 4px;
+  }
+  .big{
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    border-radius:10px;
+    border:1px solid var(--border);
+    background:var(--bg-card);
+    color:var(--cream);
+    padding:10px 18px;
+    font-size:15px;
+    font-weight:500;
+    transition:background .15s,transform .1s;
+  }
+  button:hover{background:#2a3f32;}
+  button:active{transform:scale(0.97);}
+  button.primary{background:var(--accent);color:#1c1400;border-color:var(--accent-dark);font-weight:600;}
+  button.primary:hover{background:var(--accent-dark);color:var(--cream);}
+  input,select,textarea{
+    font-family:'Inter',sans-serif;
+    background:var(--bg-card);
+    color:var(--cream);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:14px;
+    width:100%;
+  }
+  label{font-size:12px;color:var(--muted);display:block;margin:8px 0 3px;}
+
+  #toggle-admin{
+    position:absolute;top:16px;right:16px;z-index:50;
+    font-size:13px;padding:8px 14px;opacity:.75;
+  }
+
+  #admin{
+    display:none;
+    max-width:960px;
+    margin:60px auto;
+    padding:0 24px 60px;
+  }
+  #admin.open{display:block;}
+  #stage-wrap.hidden{display:none;}
+
+  .admin-block{
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    margin-bottom:18px;
+  }
+  .admin-block h3{margin:0 0 10px;font-size:16px;color:var(--accent);}
+  .q-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin-bottom:14px;
+    padding-bottom:14px;
+    border-bottom:1px dashed var(--border);
+  }
+  .q-row:last-child{border-bottom:none;}
+  .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .thumb{width:60px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border);}
+  .row-flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+
+  #stage-wrap{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:40px 60px;
+    position:relative;
+    text-align:center;
+  }
+
+  #cover-img{
+    max-width:340px;max-height:220px;object-fit:contain;
+    margin-bottom:18px;border-radius:12px;
+  }
+  .title-main{font-size:64px;line-height:1.02;color:var(--cream);margin:0;}
+  .title-sub{font-size:38px;color:var(--accent);margin:2px 0 0;}
+  .lobby-hint{color:var(--muted);margin-top:26px;font-size:16px;}
+
+  .block-num{font-size:20px;color:var(--accent-dark);background:var(--accent);
+    display:inline-block;padding:4px 14px;border-radius:100px;font-weight:600;margin-bottom:14px;}
+  .block-title{font-size:56px;margin:0;}
+  .block-sub{font-size:22px;color:var(--muted);margin-top:10px;max-width:640px;}
+
+  .q-eyebrow{font-size:18px;}
+  .q-text{font-size:38px;line-height:1.2;max-width:900px;margin:6px 0 26px;}
+  .q-image{max-width:320px;max-height:220px;object-fit:contain;border-radius:10px;margin-bottom:20px;border:1px solid var(--border);}
+  .options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    width:100%;
+    max-width:820px;
+  }
+  .opt{
+    background:var(--bg-card);
+    border:2px solid var(--border);
+    border-radius:14px;
+    padding:16px 20px;
+    font-size:22px;
+    text-align:left;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    transition:border-color .2s,background .2s;
+  }
+  .opt .letter{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;
+    background:var(--accent);color:#1c1400;border-radius:8px;
+    width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .opt.correct{border-color:var(--correct);background:rgba(111,174,102,0.18);}
+  .opt.reveal-wrong{opacity:.45;}
+
+  .timer-wrap{
+    margin-top:30px;width:100%;max-width:500px;
+  }
+  .timer-bar-bg{background:var(--bg-card);border-radius:100px;height:14px;overflow:hidden;border:1px solid var(--border);}
+  .timer-bar-fill{background:var(--accent);height:100%;width:100%;transition:width .2s linear;}
+  .timer-num{font-size:15px;color:var(--muted);margin-top:6px;}
+
+  .controls{
+    display:flex;gap:10px;margin-top:22px;align-items:center;flex-wrap:wrap;justify-content:center;
+  }
+
+  #qr-corner{
+    position:absolute;bottom:20px;right:20px;
+    background:var(--bg-panel);border:1px solid var(--border);
+    border-radius:14px;padding:12px 14px;text-align:center;
+  }
+  #qr-corner p{margin:0 0 8px;font-size:13px;color:var(--muted);}
+  #qr-code-el{background:#fff;padding:8px;border-radius:8px;display:inline-block;}
+
+  #live-panel{
+    position:absolute;top:20px;left:20px;text-align:left;
+    background:var(--bg-panel);border:1px solid var(--border);
+    border-radius:14px;padding:12px 14px;min-width:150px;max-width:190px;
+  }
+  #live-panel p{margin:0 0 6px;font-size:12px;color:var(--muted);}
+  #live-count{font-size:20px;color:var(--accent);font-weight:600;font-family:'Barlow Condensed',sans-serif;}
+  #live-names{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:hidden;margin-top:8px;}
+  .live-name{font-size:13px;padding:4px 8px;border-radius:6px;background:var(--bg-card);color:var(--muted);}
+  .live-name.done{color:var(--correct);border:1px solid var(--correct);background:rgba(111,174,102,0.12);}
+
+  .final-list{list-style:none;padding:0;margin:20px 0 0;width:100%;max-width:520px;}
+  .final-list li{
+    display:flex;justify-content:space-between;background:var(--bg-card);
+    border-radius:10px;padding:10px 16px;margin-bottom:8px;font-size:20px;
+  }
+  .final-list li:nth-child(1){border:2px solid var(--accent);}
+
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Presentador del pub quiz BCNHBS Summer Camp: pantalla de proyección con panel de administración de preguntas, temporizador con controles y código QR para que los jugadores respondan desde el móvil.</h2>
+
+<button id="toggle-admin"><i></i>Admin</button>
+
+<div id="admin">
+  <div class="admin-block">
+    <h3>Configuración general</h3>
+    <label>Título del quiz</label>
+    <input id="cfg-title">
+    <label>Subtítulo</label>
+    <input id="cfg-subtitle">
+    <div class="row-flex" style="margin-top:10px;">
+      <div>
+        <label>Imagen de portada</label>
+        <input type="file" id="cfg-cover-file" accept="image/*">
+      </div>
+      <img id="cfg-cover-preview" class="thumb" style="display:none;">
+    </div>
+    <label>Segundos por pregunta (por defecto)</label>
+    <input id="cfg-timer" type="number" min="5" max="180">
+    <label>Enlace del respondedor (se autocompleta; solo tócalo si usas otra máquina como servidor)</label>
+    <input id="cfg-responder-url" placeholder="http://192.168.1.23:3000/responder">
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 0;">Los móviles deben estar en la misma red WiFi que este ordenador.</p>
+    <div class="row-flex" style="margin-top:14px;">
+      <button class="primary" id="save-config">Guardar configuración</button>
+      <span id="save-msg" style="color:var(--muted);font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div id="blocks-editor"></div>
+</div>
+
+<div id="stage-wrap">
+
+  <div id="screen-cover">
+    <img id="cover-img" style="display:none;">
+    <p class="eyebrow">Pub quiz</p>
+    <h1 class="title-main big" id="show-title">BCNHBS Summer Camp</h1>
+    <h2 class="title-sub big" id="show-subtitle">Pub quiz</h2>
+    <p class="lobby-hint">Esperando jugadores. Escanea el QR para unirte con tu nombre o equipo.</p>
+    <div class="controls">
+      <button class="primary" id="btn-start">Empezar quiz</button>
+    </div>
+  </div>
+
+  <div id="screen-block-intro" style="display:none;">
+    <div class="block-num" id="bi-num">Bloque 1</div>
+    <h1 class="block-title big" id="bi-name">Cultura cervecera</h1>
+    <p class="block-sub" id="bi-sub">Historia, curiosidades y marcas independientes</p>
+    <p style="color:var(--muted);font-size:18px;margin-top:18px;" id="bi-leader"></p>
+    <div class="controls">
+      <button class="primary" id="btn-block-continue">Empezar bloque</button>
+    </div>
+  </div>
+
+  <div id="screen-question" style="display:none;">
+    <p class="eyebrow q-eyebrow" id="q-eyebrow">Bloque 1 &middot; Pregunta 1 de 4</p>
+    <img id="q-image" class="q-image" style="display:none;">
+    <h1 class="q-text big" id="q-text">Texto de la pregunta</h1>
+    <div class="options" id="q-options"></div>
+    <div class="timer-wrap">
+      <div class="timer-bar-bg"><div class="timer-bar-fill" id="timer-fill"></div></div>
+      <div class="timer-num" id="timer-num">30s</div>
+    </div>
+    <div class="controls">
+      <button id="btn-prev">&larr; Anterior</button>
+      <button id="btn-playpause">Pausar</button>
+      <button id="btn-reset">Reiniciar tiempo</button>
+      <button id="btn-reveal">Mostrar respuesta</button>
+      <button class="primary" id="btn-next">Siguiente &rarr;</button>
+    </div>
+  </div>
+
+  <div id="screen-finished" style="display:none;">
+    <p class="eyebrow">Resultados finales</p>
+    <h1 class="title-main big">Ranking</h1>
+    <p style="color:var(--accent);font-size:24px;margin:6px 0 0;" id="final-winner-msg"></p>
+    <ul class="final-list" id="final-list"></ul>
+    <div class="controls">
+      <button id="btn-restart-full">Reiniciar quiz completo</button>
+    </div>
+  </div>
+
+  <div id="qr-corner" style="display:none;">
+    <p>Responde desde tu móvil</p>
+    <div id="qr-code-el"></div>
+    <p id="qr-url-label" style="font-size:11px;color:var(--muted);margin:8px 0 0;word-break:break-all;max-width:140px;"></p>
+  </div>
+
+  <div id="live-panel" style="display:none;">
+    <p id="live-label">Conectados</p>
+    <div id="live-count">0</div>
+    <div id="live-names"></div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_PREFIX = "bcnhbs-quiz:";
+
+const DEFAULT_CONFIG = {
+  title: "BCNHBS Summer Camp",
+  subtitle: "Pub quiz",
+  cover: "",
+  timerSeconds: 30,
+  responderUrl: "",
+  blocks: [
+    {
+      name: "Bloque 1",
+      subtema: "Cultura cervecera: historia y curiosidades",
+      questions: [
+        { q: "¿En qué año se promulgó la Reinheitsgebot, la ley de pureza cervecera bávara?", options: ["1487","1516","1602","1789"], correct: 1, image: "" },
+        { q: "¿Cómo se llamaba la diosa sumeria de la cerveza, a quien está dedicado el himno que contiene la receta de cerveza escrita más antigua conocida?", options: ["Inanna","Ninkasi","Ishtar","Nisaba"], correct: 1, image: "" },
+        { q: "En los Andes existe una bebida fermentada de maíz en la que, en su elaboración más tradicional, el almidón se convierte en azúcar gracias a las enzimas de la saliva humana. ¿Cómo se llama?", options: ["Pulque","Chicha","Kvas","Tesgüino"], correct: 1, image: "" },
+        { q: "El estilo Vienna Lager, hoy casi extinto en Europa pero muy vivo en México, nació cuando su creador y un amigo cervecero de Múnich viajaron por Europa y...", options: ["Compraron una patente inglesa","Robaron muestras de mosto y levadura de otras cervecerías","Descubrieron el lúpulo checo","Inventaron el termómetro de mosto"], correct: 1, image: "" }
+      ]
+    },
+    {
+      name: "Bloque 2",
+      subtema: "Guinness y Guinness: récords y curiosidades",
+      questions: [
+        { q: "El libro Guinness de los Récords nació en 1954 por una disputa en un pub. ¿Sobre qué discutían?", options: ["Cuál era la cerveza más fuerte de Europa","Cuál era el ave de caza más veloz de Europa","Quién bebía más rápido una pinta","Cuál era el río más largo de Irlanda"], correct: 1, image: "" },
+        { q: "A pesar de su apariencia, si se mira una Guinness a contraluz, su color real no es negro sino...", options: ["Ámbar oscuro","Rojo rubí profundo","Marrón caoba","Violeta oscuro"], correct: 1, image: "" },
+        { q: "Arthur Guinness firmó en 1759 un contrato de arrendamiento para su cervecería de St. James's Gate en Dublín por un plazo asombroso. ¿De cuántos años?", options: ["99 años","500 años","9.000 años","1.000 años"], correct: 2, image: "" },
+        { q: "Un récord Guinness curioso: el indio Murali K.C. logró abrir 68 botellas en un minuto usando...", options: ["Un abridor magnético","Los dientes","Una moneda","Otra botella"], correct: 1, image: "" }
+      ]
+    },
+    {
+      name: "Bloque 3",
+      subtema: "Cultura general",
+      questions: [
+        { q: "El Ebro es el río más caudaloso de España. ¿Cuántas comunidades autónomas atraviesa?", options: ["5","7","9","3"], correct: 1, image: "" },
+        { q: "Los Juegos Olímpicos de Invierno Milano-Cortina 2026 marcaron un hito organizativo. ¿Cuál?", options: ["Primeros retransmitidos íntegramente en streaming","Primeros con dos ciudades sede a la vez","Primeros sin ceremonia de clausura","Primeros celebrados en dos continentes"], correct: 1, image: "" },
+        { q: "El término informático \"bug\" (error) se popularizó en 1947 cuando el equipo de Grace Hopper encontró la causa de un fallo en el ordenador Harvard Mark II. ¿Cuál era?", options: ["Un cable pelado","Una polilla atrapada en un relé","Una gota de agua","Un tornillo suelto"], correct: 1, image: "" },
+        { q: "¿Cuántos corazones tiene un pulpo?", options: ["1","2","3","4"], correct: 2, image: "" }
+      ]
+    }
+  ]
+};
+
+let config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+let state = {
+  phase: "lobby",
+  blockIdx: 0,
+  qIdx: 0,
+  deadline: null,
+  running: false,
+  timeLeftMs: null,
+  revealed: false
+};
+
+async function loadConfig(){
+  try{
+    const res = await fetch("/api/config");
+    const body = await res.json();
+    if(body && body.config){ config = body.config; }
+  }catch(e){ /* servidor no disponible aun, usa el config por defecto */ }
+  if(!config.responderUrl){
+    config.responderUrl = window.location.origin + "/responder";
+  }
+}
+async function saveConfig(){
+  await fetch("/api/config", { method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(config) });
+}
+async function saveState(){
+  await fetch("/api/state", { method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(state) });
+}
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadImage(file){
+  const dataUrl = await fileToBase64(file);
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, dataUrl })
+  });
+  const body = await res.json();
+  if(!body.url) throw new Error("upload failed");
+  return body.url;
+}
+
+function renderAdmin(){
+  document.getElementById("cfg-title").value = config.title;
+  document.getElementById("cfg-subtitle").value = config.subtitle;
+  document.getElementById("cfg-timer").value = config.timerSeconds;
+  document.getElementById("cfg-responder-url").value = config.responderUrl || "";
+  const coverPrev = document.getElementById("cfg-cover-preview");
+  if(config.cover){ coverPrev.src = config.cover; coverPrev.style.display="inline-block"; }
+
+  const wrap = document.getElementById("blocks-editor");
+  wrap.innerHTML = "";
+  config.blocks.forEach((block, bi) => {
+    const div = document.createElement("div");
+    div.className = "admin-block";
+    let qHtml = "";
+    block.questions.forEach((q, qi) => {
+      qHtml += `<div class="q-row" data-b="${bi}" data-q="${qi}">
+        <div>
+          <label>Pregunta ${qi+1}</label>
+          <textarea rows="2" class="q-text-input">${q.q}</textarea>
+          <div class="row-flex" style="margin-top:6px;">
+            <input type="file" class="q-image-file" accept="image/*">
+            ${q.image ? `<img src="${q.image}" class="thumb">` : ""}
+          </div>
+        </div>
+        <div>
+          <label>Opciones (marca la correcta)</label>
+          <div class="opt-grid">
+            ${q.options.map((o,oi)=>`
+              <div class="row-flex">
+                <input type="radio" name="correct-${bi}-${qi}" class="q-correct-radio" value="${oi}" ${q.correct===oi?"checked":""}>
+                <input class="q-option-input" data-oi="${oi}" value="${o}">
+              </div>`).join("")}
+          </div>
+        </div>
+      </div>`;
+    });
+    div.innerHTML = `
+      <h3>${block.name}</h3>
+      <label>Nombre del bloque</label>
+      <input class="block-name-input" data-b="${bi}" value="${block.name}">
+      <label>Subtema</label>
+      <input class="block-sub-input" data-b="${bi}" value="${block.subtema}">
+      <div style="margin-top:12px;">${qHtml}</div>
+    `;
+    wrap.appendChild(div);
+  });
+}
+
+function collectAdminEdits(){
+  config.title = document.getElementById("cfg-title").value;
+  config.subtitle = document.getElementById("cfg-subtitle").value;
+  config.timerSeconds = parseInt(document.getElementById("cfg-timer").value) || 30;
+  config.responderUrl = document.getElementById("cfg-responder-url").value.trim();
+
+  document.querySelectorAll(".block-name-input").forEach(el=>{
+    config.blocks[el.dataset.b].name = el.value;
+  });
+  document.querySelectorAll(".block-sub-input").forEach(el=>{
+    config.blocks[el.dataset.b].subtema = el.value;
+  });
+  document.querySelectorAll(".q-row").forEach(row=>{
+    const bi = row.dataset.b, qi = row.dataset.q;
+    const q = config.blocks[bi].questions[qi];
+    q.q = row.querySelector(".q-text-input").value;
+    row.querySelectorAll(".q-option-input").forEach(inp=>{
+      q.options[inp.dataset.oi] = inp.value;
+    });
+    const checked = row.querySelector(".q-correct-radio:checked");
+    if(checked) q.correct = parseInt(checked.value);
+  });
+}
+
+document.getElementById("toggle-admin").addEventListener("click", ()=>{
+  const panel = document.getElementById("admin");
+  const stage = document.getElementById("stage-wrap");
+  panel.classList.toggle("open");
+  stage.classList.toggle("hidden", panel.classList.contains("open"));
+  if(panel.classList.contains("open")) renderAdmin();
+});
+
+document.getElementById("cfg-cover-file").addEventListener("change", async (e)=>{
+  if(e.target.files[0]){
+    config.cover = await uploadImage(e.target.files[0]);
+    await saveConfig();
+    renderAdmin();
+  }
+});
+
+document.getElementById("blocks-editor").addEventListener("change", async (e)=>{
+  if(e.target.classList.contains("q-image-file") && e.target.files[0]){
+    const row = e.target.closest(".q-row");
+    const bi = row.dataset.b, qi = row.dataset.q;
+    collectAdminEdits();
+    config.blocks[bi].questions[qi].image = await uploadImage(e.target.files[0]);
+    await saveConfig();
+    renderAdmin();
+  }
+});
+
+document.getElementById("save-config").addEventListener("click", async ()=>{
+  collectAdminEdits();
+  await saveConfig();
+  document.getElementById("save-msg").textContent = "Guardado.";
+  setTimeout(()=>{ document.getElementById("save-msg").textContent = ""; }, 2000);
+  renderShow();
+});
+
+function showScreen(name){
+  ["cover","block-intro","question","finished"].forEach(s=>{
+    document.getElementById("screen-"+s).style.display = (s===name) ? "flex" : "none";
+    document.getElementById("screen-"+s).style.flexDirection = "column";
+    document.getElementById("screen-"+s).style.alignItems = "center";
+  });
+  document.getElementById("qr-corner").style.display =
+    (name === "cover" || name === "finished") && config.responderUrl ? "block" : "none";
+}
+
+function renderShow(){
+  document.getElementById("show-title").textContent = config.title;
+  document.getElementById("show-subtitle").textContent = config.subtitle;
+  if(config.cover){
+    document.getElementById("cover-img").src = config.cover;
+    document.getElementById("cover-img").style.display = "block";
+  }
+  renderQr();
+}
+
+function renderQr(){
+  const el = document.getElementById("qr-code-el");
+  el.innerHTML = "";
+  if(!config.responderUrl) return;
+  if(typeof QRCode !== "undefined"){
+    try{ new QRCode(el, { text: config.responderUrl, width: 120, height: 120 }); }
+    catch(e){ el.textContent = "QR no disponible"; }
+  } else {
+    el.textContent = "QR no disponible sin internet";
+  }
+  const urlLabel = document.getElementById("qr-url-label");
+  if(urlLabel) urlLabel.textContent = config.responderUrl;
+}
+
+let timerInterval = null;
+
+function renderQuestion(){
+  const block = config.blocks[state.blockIdx];
+  const q = block.questions[state.qIdx];
+  document.getElementById("q-eyebrow").textContent =
+    `${block.name} · Pregunta ${state.qIdx+1} de ${block.questions.length}`;
+  document.getElementById("q-text").textContent = q.q;
+  const img = document.getElementById("q-image");
+  if(q.image){ img.src = q.image; img.style.display = "block"; } else { img.style.display = "none"; }
+
+  const optsWrap = document.getElementById("q-options");
+  optsWrap.innerHTML = "";
+  const letters = ["A","B","C","D"];
+  q.options.forEach((opt, oi)=>{
+    const div = document.createElement("div");
+    div.className = "opt";
+    if(state.revealed && oi === q.correct) div.classList.add("correct");
+    if(state.revealed && oi !== q.correct) div.classList.add("reveal-wrong");
+    div.innerHTML = `<span class="letter">${letters[oi]}</span><span>${opt}</span>`;
+    optsWrap.appendChild(div);
+  });
+  document.getElementById("btn-playpause").textContent = state.running ? "Pausar" : "Reanudar";
+}
+
+async function renderBlockIntro(){
+  const block = config.blocks[state.blockIdx];
+  document.getElementById("bi-num").textContent = block.name;
+  document.getElementById("bi-name").textContent = block.subtema.split(":")[0];
+  document.getElementById("bi-sub").textContent = block.subtema.includes(":") ? block.subtema.split(":").slice(1).join(":").trim() : "";
+  const leaderEl = document.getElementById("bi-leader");
+  leaderEl.textContent = "";
+  if(state.blockIdx > 0){
+    try{
+      const res = await fetch("/api/players");
+      const body = await res.json();
+      const players = (body.players || []).slice().sort((a,b)=>(b.score||0)-(a.score||0));
+      if(players.length && players[0].score > 0){
+        leaderEl.textContent = `Va primero: ${players[0].name} con ${players[0].score} pts`;
+      }
+    }catch(e){}
+  }
+}
+
+function tick(){
+  if(!state.running || state.deadline === null) return;
+  const remaining = state.deadline - Date.now();
+  const total = config.timerSeconds * 1000;
+  const pct = Math.max(0, Math.min(100, (remaining/total)*100));
+  document.getElementById("timer-fill").style.width = pct + "%";
+  document.getElementById("timer-num").textContent = Math.max(0, Math.ceil(remaining/1000)) + "s";
+  if(remaining <= 0){
+    state.running = false;
+    state.revealed = true;
+    saveState();
+    renderQuestion();
+  }
+}
+
+function startTimer(seconds){
+  state.deadline = Date.now() + seconds*1000;
+  state.running = true;
+  state.revealed = false;
+  saveState();
+}
+
+document.getElementById("btn-start").addEventListener("click", ()=>{
+  state = { phase:"intro", blockIdx:0, qIdx:0, deadline:null, running:false, timeLeftMs:null, revealed:false };
+  saveState();
+  showScreen("block-intro");
+  renderBlockIntro();
+});
+
+document.getElementById("btn-block-continue").addEventListener("click", ()=>{
+  state.phase = "question";
+  startTimer(config.timerSeconds);
+  saveState();
+  showScreen("question");
+  renderQuestion();
+});
+
+document.getElementById("btn-playpause").addEventListener("click", ()=>{
+  if(state.running){
+    state.timeLeftMs = state.deadline - Date.now();
+    state.running = false;
+  } else {
+    state.deadline = Date.now() + (state.timeLeftMs || config.timerSeconds*1000);
+    state.running = true;
+  }
+  saveState();
+  renderQuestion();
+});
+
+document.getElementById("btn-reset").addEventListener("click", ()=>{
+  startTimer(config.timerSeconds);
+  renderQuestion();
+});
+
+document.getElementById("btn-reveal").addEventListener("click", ()=>{
+  state.running = false;
+  state.revealed = true;
+  saveState();
+  renderQuestion();
+});
+
+document.getElementById("btn-prev").addEventListener("click", ()=>{
+  if(state.qIdx > 0){
+    state.qIdx -= 1;
+    startTimer(config.timerSeconds);
+    renderQuestion();
+  }
+});
+
+document.getElementById("btn-next").addEventListener("click", async ()=>{
+  const block = config.blocks[state.blockIdx];
+  if(state.qIdx < block.questions.length - 1){
+    state.qIdx += 1;
+    startTimer(config.timerSeconds);
+    showScreen("question");
+    renderQuestion();
+  } else if(state.blockIdx < config.blocks.length - 1){
+    state.blockIdx += 1;
+    state.qIdx = 0;
+    state.phase = "intro";
+    saveState();
+    showScreen("block-intro");
+    renderBlockIntro();
+  } else {
+    state.phase = "finished";
+    saveState();
+    await renderFinal();
+    showScreen("finished");
+  }
+});
+
+async function renderFinal(){
+  const list = document.getElementById("final-list");
+  const winnerMsg = document.getElementById("final-winner-msg");
+  winnerMsg.textContent = "";
+  list.innerHTML = "<li>Cargando resultados...</li>";
+  try{
+    const res = await fetch("/api/players");
+    const body = await res.json();
+    const players = body.players || [];
+    players.sort((a,b)=>(b.score||0)-(a.score||0));
+    list.innerHTML = "";
+    if(players.length === 0){
+      list.innerHTML = "<li>Nadie ha respondido todavía.</li>";
+    } else {
+      winnerMsg.textContent = `¡Enhorabuena, ${players[0].name}!`;
+    }
+    players.forEach(p=>{
+      const li = document.createElement("li");
+      li.innerHTML = `<span>${p.name}</span><span>${p.score||0} pts</span>`;
+      list.appendChild(li);
+    });
+  }catch(e){
+    list.innerHTML = "<li>No se pudieron cargar los resultados.</li>";
+  }
+}
+
+document.getElementById("btn-restart-full").addEventListener("click", async ()=>{
+  if(!confirm("Esto borra todas las puntuaciones y reinicia el quiz. Continuar?")) return;
+  await fetch("/api/reset", { method:"POST" });
+  state = { phase:"lobby", blockIdx:0, qIdx:0, deadline:null, running:false, timeLeftMs:null, revealed:false };
+  await saveConfig();
+  await saveState();
+  showScreen("cover");
+});
+
+async function pollLivePlayers(){
+  const panel = document.getElementById("live-panel");
+  let players;
+  try{
+    const res = await fetch("/api/players");
+    const body = await res.json();
+    players = body.players || [];
+  }catch(e){ return; }
+
+  if(state.phase === "lobby" || state.phase === "intro"){
+    panel.style.display = players.length ? "block" : "none";
+    document.getElementById("live-label").textContent = "Conectados";
+    document.getElementById("live-count").textContent = players.length;
+    const wrap = document.getElementById("live-names");
+    wrap.innerHTML = "";
+    players.forEach(p=>{
+      const div = document.createElement("div");
+      div.className = "live-name";
+      div.textContent = p.name;
+      wrap.appendChild(div);
+    });
+    return;
+  }
+
+  if(state.phase !== "question"){ panel.style.display = "none"; return; }
+
+  panel.style.display = players.length ? "block" : "none";
+  const qKey = state.blockIdx + "-" + state.qIdx;
+  const answered = players.filter(p => p.answers && p.answers[qKey] !== undefined);
+  document.getElementById("live-label").textContent = "Han respondido";
+  document.getElementById("live-count").textContent = answered.length + " / " + players.length;
+  const wrap = document.getElementById("live-names");
+  wrap.innerHTML = "";
+  players
+    .slice()
+    .sort((a,b)=>{
+      const aDone = a.answers && a.answers[qKey] !== undefined ? 0 : 1;
+      const bDone = b.answers && b.answers[qKey] !== undefined ? 0 : 1;
+      return aDone - bDone;
+    })
+    .forEach(p=>{
+      const done = p.answers && p.answers[qKey] !== undefined;
+      const div = document.createElement("div");
+      div.className = "live-name" + (done ? " done" : "");
+      div.textContent = p.name;
+      wrap.appendChild(div);
+    });
+}
+
+async function init(){
+  await loadConfig();
+  await saveConfig();
+  renderShow();
+  showScreen("cover");
+  timerInterval = setInterval(tick, 200);
+  setInterval(pollLivePlayers, 1500);
+}
+init();
+</script>
+</body>
+</html>

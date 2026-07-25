@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>BCNHBS Summer Camp - Pub Quiz (Responder)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#132018;
+    --bg-panel:#1c2b21;
+    --bg-card:#22342a;
+    --accent:#e8a33d;
+    --accent-dark:#b97c22;
+    --cream:#f3ead8;
+    --muted:#9fb3a5;
+    --correct:#6fae66;
+    --wrong:#d9634f;
+    --border:rgba(243,234,216,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 18px 60px;
+  }
+  .eyebrow{font-family:'Kalam',cursive;color:var(--accent);font-size:18px;margin:0 0 2px;text-align:center;}
+  .big{font-family:'Barlow Condensed',sans-serif;font-weight:700;text-transform:uppercase;}
+  h1.title{font-size:32px;text-align:center;margin:2px 0 0;}
+  h2.subtitle{font-size:20px;color:var(--muted);text-align:center;margin:4px 0 26px;font-weight:500;}
+
+  input,button{font-family:'Inter',sans-serif;font-size:16px;}
+  input{
+    background:var(--bg-card);color:var(--cream);border:1px solid var(--border);
+    border-radius:10px;padding:14px 16px;width:100%;max-width:340px;margin-bottom:14px;
+  }
+  button{
+    border-radius:12px;border:1px solid var(--accent-dark);background:var(--accent);
+    color:#1c1400;padding:14px 20px;font-weight:600;width:100%;max-width:340px;cursor:pointer;
+  }
+  button:disabled{opacity:.5;}
+  button.secondary{background:var(--bg-card);color:var(--cream);border-color:var(--border);}
+
+  .card{
+    background:var(--bg-panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px;width:100%;max-width:400px;text-align:center;
+  }
+
+  .q-eyebrow{font-size:15px;color:var(--muted);margin-bottom:6px;}
+  .q-image{max-width:100%;max-height:180px;object-fit:contain;border-radius:10px;margin-bottom:14px;}
+  .q-text{font-size:24px;line-height:1.25;margin:0 0 20px;font-family:'Barlow Condensed',sans-serif;font-weight:700;}
+
+  .opt-btn{
+    display:flex;align-items:center;gap:10px;text-align:left;
+    background:var(--bg-card);color:var(--cream);border:2px solid var(--border);
+    border-radius:12px;padding:14px 16px;margin-bottom:10px;font-weight:500;
+  }
+  .opt-btn .letter{
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;background:var(--accent);
+    color:#1c1400;border-radius:8px;width:28px;height:28px;display:flex;align-items:center;
+    justify-content:center;flex-shrink:0;font-size:15px;
+  }
+  .opt-btn.selected{border-color:var(--accent);}
+  .opt-btn.correct{border-color:var(--correct);background:rgba(111,174,102,0.18);}
+  .opt-btn.wrong-selected{border-color:var(--wrong);background:rgba(217,99,79,0.18);}
+
+  .timer-pill{
+    display:inline-block;background:var(--bg-card);border:1px solid var(--border);
+    border-radius:100px;padding:6px 16px;font-size:14px;color:var(--muted);margin-bottom:16px;
+  }
+
+  .score-num{font-size:56px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--accent);margin:10px 0;}
+  .rank-list{list-style:none;padding:0;margin:16px 0 0;width:100%;}
+  .rank-list li{display:flex;justify-content:space-between;background:var(--bg-card);
+    border-radius:10px;padding:10px 14px;margin-bottom:8px;font-size:15px;}
+  .rank-list li.me{border:2px solid var(--accent);}
+
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Respondedor del pub quiz BCNHBS Summer Camp: introduce tu nombre y responde en tu móvil a la pregunta que se está proyectando en cada momento.</h2>
+
+<p class="eyebrow" id="hdr-eyebrow">Pub quiz</p>
+<h1 class="title big" id="hdr-title">BCNHBS Summer Camp</h1>
+<h2 class="subtitle" id="hdr-subtitle">Pub quiz</h2>
+<button id="btn-switch-player" class="secondary" style="display:none;max-width:340px;margin-bottom:18px;font-size:13px;padding:8px 14px;">¿No eres tú? Cambiar jugador</button>
+
+<div id="screen-join" class="card" style="display:none;">
+  <p style="margin-top:0;color:var(--muted);font-size:15px;">Introduce tu nombre o el de tu equipo para unirte.</p>
+  <input id="name-input" placeholder="Tu nombre o equipo" maxlength="24">
+  <button id="btn-join">Unirme al quiz</button>
+</div>
+
+<div id="screen-waiting" class="card" style="display:none;">
+  <p style="color:var(--muted);">Esperando a que empiece la siguiente pregunta...</p>
+</div>
+
+<div id="screen-block-transition" class="card" style="display:none;">
+  <p class="eyebrow">Bloque completado</p>
+  <p style="color:var(--muted);font-size:15px;margin:2px 0 20px;" id="bt-leader-msg"></p>
+  <p style="font-size:13px;color:var(--muted);margin:0 0 4px;text-transform:uppercase;">Siguiente bloque</p>
+  <h2 class="big" style="font-size:24px;margin:0 0 6px;" id="bt-next-name"></h2>
+  <p style="color:var(--muted);font-size:14px;" id="bt-next-sub"></p>
+</div>
+
+<div id="screen-question" class="card" style="display:none;">
+  <p class="q-eyebrow" id="rq-eyebrow"></p>
+  <div class="timer-pill" id="rq-timer">30s</div>
+  <img id="rq-image" class="q-image" style="display:none;">
+  <p class="q-text" id="rq-text"></p>
+  <div id="rq-options"></div>
+</div>
+
+<div id="screen-answered" class="card" style="display:none;">
+  <p style="color:var(--muted);">Respuesta enviada. Esperando el resultado...</p>
+</div>
+
+<div id="screen-finished" class="card" style="display:none;">
+  <p class="eyebrow">Quiz terminado</p>
+  <p style="font-size:17px;margin:2px 0 14px;" id="final-winner-msg"></p>
+  <p style="color:var(--muted);margin-top:6px;">Tu puntuación</p>
+  <div class="score-num" id="final-score">0</div>
+  <ul class="rank-list" id="final-rank"></ul>
+</div>
+
+<script>
+const STORAGE_PREFIX = "bcnhbs-quiz:";
+const ME_KEY = "bcnhbs-quiz-me";
+let config = null;
+let myName = null;
+let mySlug = null;
+let myAnswers = {};
+let lastSeenKey = null;
+let pollInterval = null;
+
+function slugify(name){
+  return name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30) || "jugador";
+}
+
+function saveIdentity(){
+  try{ localStorage.setItem(ME_KEY, JSON.stringify({ slug: mySlug, name: myName })); }catch(e){}
+}
+function loadSavedIdentity(){
+  try{
+    const raw = localStorage.getItem(ME_KEY);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function clearIdentity(){
+  try{ localStorage.removeItem(ME_KEY); }catch(e){}
+}
+
+async function loadConfig(){
+  try{
+    const res = await fetch("/api/config");
+    const body = await res.json();
+    config = body.config || null;
+  }catch(e){ config = null; }
+}
+
+function showScreen(name){
+  ["join","waiting","block-transition","question","answered","finished"].forEach(s=>{
+    document.getElementById("screen-"+s).style.display = (s===name) ? "block" : "none";
+  });
+}
+
+document.getElementById("btn-join").addEventListener("click", async ()=>{
+  const val = document.getElementById("name-input").value.trim();
+  if(!val) return;
+  myName = val;
+  mySlug = slugify(val) + "-" + Math.random().toString(36).slice(2,6);
+  await fetch("/api/players/" + mySlug, {
+    method:"PUT", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ name: myName, answers: {}, score: 0 })
+  });
+  saveIdentity();
+  document.getElementById("btn-switch-player").style.display = "block";
+  showScreen("waiting");
+  startPolling();
+});
+
+document.getElementById("btn-switch-player").addEventListener("click", ()=>{
+  clearIdentity();
+  if(pollInterval) clearInterval(pollInterval);
+  mySlug = null; myName = null; myAnswers = {}; lastPhaseKey = "";
+  document.getElementById("name-input").value = "";
+  document.getElementById("btn-switch-player").style.display = "none";
+  showScreen("join");
+});
+
+async function tryAutoResume(){
+  const saved = loadSavedIdentity();
+  if(!saved){ showScreen("join"); return; }
+  try{
+    const r = await fetch("/api/players/" + saved.slug);
+    const body = await r.json();
+    if(body.player){
+      mySlug = saved.slug;
+      myName = saved.name;
+      myAnswers = body.player.answers || {};
+      document.getElementById("btn-switch-player").style.display = "block";
+      showScreen("waiting");
+      startPolling();
+      return;
+    }
+  }catch(e){}
+  clearIdentity();
+  showScreen("join");
+}
+
+async function getPlayer(){
+  try{
+    const r = await fetch("/api/players/" + mySlug);
+    const body = await r.json();
+    return body.player || { name: myName, answers:{}, score:0 };
+  }catch(e){
+    return { name: myName, answers:{}, score:0 };
+  }
+}
+async function savePlayer(p){
+  await fetch("/api/players/" + mySlug, {
+    method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(p)
+  });
+}
+
+function renderQuestion(state){
+  const block = config.blocks[state.blockIdx];
+  const q = block.questions[state.qIdx];
+  document.getElementById("rq-eyebrow").textContent = `${block.name} · Pregunta ${state.qIdx+1} de ${block.questions.length}`;
+  document.getElementById("rq-text").textContent = q.q;
+  const img = document.getElementById("rq-image");
+  if(q.image){ img.src = q.image; img.style.display = "block"; } else { img.style.display = "none"; }
+
+  const wrap = document.getElementById("rq-options");
+  wrap.innerHTML = "";
+  const letters = ["A","B","C","D"];
+  const qKey = state.blockIdx + "-" + state.qIdx;
+  const alreadyAnswered = myAnswers[qKey] !== undefined;
+
+  q.options.forEach((opt, oi)=>{
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.innerHTML = `<span class="letter">${letters[oi]}</span><span>${opt}</span>`;
+    if(state.revealed){
+      if(oi === q.correct) btn.classList.add("correct");
+      if(alreadyAnswered && myAnswers[qKey] === oi && oi !== q.correct) btn.classList.add("wrong-selected");
+    }
+    if(!alreadyAnswered && !state.revealed){
+      btn.addEventListener("click", async ()=>{
+        wrap.querySelectorAll(".opt-btn").forEach(b=>b.disabled = true);
+        btn.classList.add("selected");
+        myAnswers[qKey] = oi;
+        const player = await getPlayer();
+        player.answers[qKey] = oi;
+        if(oi === q.correct) player.score = (player.score||0) + 100;
+        await savePlayer(player);
+        showScreen("answered");
+      });
+    } else {
+      btn.disabled = true;
+    }
+    wrap.appendChild(btn);
+  });
+
+  updateTimerPill(state);
+}
+
+function updateTimerPill(state){
+  const pill = document.getElementById("rq-timer");
+  if(state.running && state.deadline){
+    const remaining = Math.max(0, Math.ceil((state.deadline - Date.now())/1000));
+    pill.textContent = remaining + "s";
+  } else {
+    pill.textContent = state.revealed ? "Tiempo terminado" : "En pausa";
+  }
+}
+
+async function renderBlockTransition(state){
+  const block = config.blocks[state.blockIdx];
+  document.getElementById("bt-next-name").textContent = block.name;
+  document.getElementById("bt-next-sub").textContent = block.subtema;
+  const msgEl = document.getElementById("bt-leader-msg");
+  try{
+    const res = await fetch("/api/players");
+    const body = await res.json();
+    const players = (body.players || []).slice().sort((a,b)=>(b.score||0)-(a.score||0));
+    if(players.length && players[0].score > 0){
+      const leaderIsMe = players[0].name === myName;
+      msgEl.textContent = leaderIsMe
+        ? "¡Vas primero! Sigue así."
+        : `${players[0].name} manda con ${players[0].score} pts`;
+    } else {
+      msgEl.textContent = "Vamos con el siguiente bloque.";
+    }
+  }catch(e){
+    msgEl.textContent = "";
+  }
+}
+
+async function renderFinal(){
+  const player = await getPlayer();
+  document.getElementById("final-score").textContent = player.score || 0;
+  const list = document.getElementById("final-rank");
+  const winnerMsg = document.getElementById("final-winner-msg");
+  list.innerHTML = "<li>Cargando ranking...</li>";
+  try{
+    const res = await fetch("/api/players");
+    const body = await res.json();
+    const players = body.players || [];
+    players.sort((a,b)=>(b.score||0)-(a.score||0));
+    if(players.length){
+      winnerMsg.textContent = players[0].name === myName
+        ? "¡Has ganado el pub quiz!"
+        : `¡Enhorabuena, ${players[0].name}!`;
+    }
+    list.innerHTML = "";
+    players.slice(0,10).forEach(p=>{
+      const li = document.createElement("li");
+      if(p.name === myName) li.classList.add("me");
+      li.innerHTML = `<span>${p.name}</span><span>${p.score||0} pts</span>`;
+      list.appendChild(li);
+    });
+  }catch(e){
+    list.innerHTML = "<li>No se pudo cargar el ranking.</li>";
+  }
+}
+
+let lastPhaseKey = "";
+
+async function poll(){
+  await loadConfig();
+  if(!config) return;
+  document.getElementById("hdr-title").textContent = config.title;
+  document.getElementById("hdr-subtitle").textContent = config.subtitle;
+
+  let state;
+  try{
+    const res = await fetch("/api/state");
+    const body = await res.json();
+    state = body.state || { phase:"lobby" };
+  }catch(e){
+    state = { phase:"lobby" };
+  }
+
+  const phaseKey = state.phase + "-" + state.blockIdx + "-" + state.qIdx + "-" + state.revealed;
+
+  if(state.phase === "lobby"){
+    showScreen("waiting");
+  } else if(state.phase === "intro"){
+    showScreen("block-transition");
+    if(phaseKey !== lastPhaseKey){
+      renderBlockTransition(state);
+    }
+  } else if(state.phase === "question"){
+    const qKey = state.blockIdx + "-" + state.qIdx;
+    const alreadyAnswered = myAnswers[qKey] !== undefined;
+    if(alreadyAnswered && !state.revealed){
+      showScreen("answered");
+    } else {
+      showScreen("question");
+      if(phaseKey !== lastPhaseKey){
+        renderQuestion(state);
+      } else {
+        updateTimerPill(state);
+      }
+    }
+  } else if(state.phase === "finished"){
+    if(phaseKey !== lastPhaseKey){
+      showScreen("finished");
+      await renderFinal();
+    }
+  }
+  lastPhaseKey = phaseKey;
+}
+
+function startPolling(){
+  poll();
+  pollInterval = setInterval(poll, 1200);
+}
+
+tryAutoResume();
+</script>
+</body>
+</html>
