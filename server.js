@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, "quiz-data.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 
@@ -204,14 +204,19 @@ server.listen(PORT, () => {
   console.log("");
   console.log("Pub quiz BCNHBS Summer Camp arrancado.");
   console.log("");
-  console.log("Presentador (en tu portatil, para proyectar):");
-  console.log("  http://localhost:" + PORT + "/presenter");
-  console.log("");
-  console.log("Respondedor (para que los moviles se conecten por WiFi):");
-  console.log("  http://" + ip + ":" + PORT + "/responder");
-  console.log("");
-  console.log("Los moviles deben estar en la MISMA red WiFi que este portatil.");
-  console.log("Si el bar no tiene WiFi, crea un punto de acceso personal desde tu movil");
-  console.log("y conecta el portatil a el; luego usa la IP que te de esa red.");
+  if(process.env.PORT){
+    console.log("Desplegado en un servidor remoto (Coolify/VPS).");
+    console.log("Usa el dominio publico que te haya asignado: https://tu-dominio/presenter y /responder");
+  } else {
+    console.log("Presentador (en tu portatil, para proyectar):");
+    console.log("  http://localhost:" + PORT + "/presenter");
+    console.log("");
+    console.log("Respondedor (para que los moviles se conecten por WiFi):");
+    console.log("  http://" + ip + ":" + PORT + "/responder");
+    console.log("");
+    console.log("Los moviles deben estar en la MISMA red WiFi que este portatil.");
+    console.log("Si el bar no tiene WiFi, crea un punto de acceso personal desde tu movil");
+    console.log("y conecta el portatil a el; luego usa la IP que te de esa red.");
+  }
   console.log("");
 });
