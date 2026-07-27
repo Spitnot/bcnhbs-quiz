@@ -226,6 +226,10 @@
       <button class="primary" id="save-config">Guardar configuración</button>
       <span id="save-msg" style="color:var(--muted);font-size:13px;"></span>
     </div>
+    <div class="row-flex" style="margin-top:10px;border-top:1px dashed var(--border);padding-top:14px;">
+      <button id="admin-reset-game" style="border-color:var(--wrong);color:var(--wrong);">Reiniciar partida</button>
+      <span id="reset-msg" style="color:var(--muted);font-size:13px;"></span>
+    </div>
   </div>
 
   <div id="blocks-editor"></div>
@@ -493,6 +497,17 @@ document.getElementById("save-config").addEventListener("click", async ()=>{
   document.getElementById("save-msg").textContent = "Guardado.";
   setTimeout(()=>{ document.getElementById("save-msg").textContent = ""; }, 2000);
   renderShow();
+});
+
+document.getElementById("admin-reset-game").addEventListener("click", async ()=>{
+  if(!confirm("Esto borra todas las puntuaciones y jugadores conectados, y vuelve a la portada. Las preguntas e imágenes no se tocan. ¿Continuar?")) return;
+  await fetch("/api/reset", { method:"POST" });
+  await saveConfig();
+  state = { phase:"lobby", blockIdx:0, qIdx:0, deadline:null, running:false, timeLeftMs:null, revealed:false };
+  await saveState();
+  document.getElementById("reset-msg").textContent = "Partida reiniciada.";
+  setTimeout(()=>{ document.getElementById("reset-msg").textContent = ""; }, 2500);
+  showScreen("cover");
 });
 
 function showScreen(name){
